@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HOAi Voice — Action Item Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+<style>
+:root {
+  --confirmed: #22c55e;
+  --silent-success: #86efac;
+  --trust-gap: #ef4444;
+  --broken-promise: #991b1b;
+  --needs-review: #f59e0b;
+  --no-action: #94a3b8;
+  --missing-xn: #8b5cf6;
+  --header: #13294B;
+  --blue: #3B82F6;
+  --card-bg: #F9FAFB;
+  --callout-bg: #F0F4FF;
+  --text-dark: #374151;
+  --text-muted: #9CA3AF;
+  --border: #D1D5DB;
+  --surface: #F8F9FA;
+  --font: 'Avenir Next LT Pro', 'Inter', system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: #fff; color: var(--text-dark); line-height: 1.5; font-size: 14px; }
+.container { max-width: 1600px; margin: 0 auto; padding: 0 2rem; }
+
+/* Header */
+.report-header {
+  background: var(--header); color: #fff; padding: 1.5rem 0;
+  margin-bottom: 2rem;
+}
+.report-header .container { display: flex; justify-content: space-between; align-items: center; }
+.report-header h1 { font-size: 1.5rem; font-weight: 700; }
+.report-header .meta { font-size: 0.85rem; opacity: 0.8; text-align: right; }
+
+/* Section */
+.section { margin-bottom: 2.5rem; }
+.section-title {
+  font-size: 1.25rem; font-weight: 700; color: var(--header);
+  margin-bottom: 1rem; padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--blue);
+}
+.section-subtitle { font-size: 0.85rem; color: var(--text-muted); margin-top: -0.5rem; margin-bottom: 1rem; }
+
+/* Grid */
+.grid { display: grid; gap: 1.25rem; }
+.gc2 { grid-template-columns: repeat(2, 1fr); }
+.gc3 { grid-template-columns: repeat(3, 1fr); }
+.gc4 { grid-template-columns: repeat(4, 1fr); }
+.gc5 { grid-template-columns: repeat(5, 1fr); }
+.gc6 { grid-template-columns: repeat(6, 1fr); }
+@media (max-width: 1200px) { .gc3, .gc4 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 900px) { .gc2, .gc3, .gc4, .gc5, .gc6 { grid-template-columns: 1fr; } }
+
+/* KPI Card */
+.kpi-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 0.5rem; padding: 1.25rem; text-align: center;
+}
+.kpi-card .kpi-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 600; }
+.kpi-card .kpi-value { font-size: 2rem; font-weight: 800; line-height: 1.2; margin: 0.25rem 0; }
+.kpi-card .kpi-desc { font-size: 0.8rem; color: var(--text-muted); }
+
+/* Classification pill */
+.pill {
+  display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px;
+  font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
+}
+.pill-confirmed { background: rgba(34,197,94,0.12); color: #16a34a; }
+.pill-silent-success { background: rgba(134,239,172,0.2); color: #15803d; }
+.pill-trust-gap { background: rgba(239,68,68,0.12); color: #dc2626; }
+.pill-needs-review { background: rgba(245,158,11,0.12); color: #d97706; }
+.pill-missing-xn { background: rgba(139,92,246,0.12); color: #7c3aed; }
+.pill-broken-promise { background: rgba(153,27,27,0.15); color: #991b1b; }
+.pill-no-action { background: rgba(148,163,184,0.15); color: #64748b; }
+
+/* Tables */
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.data-table th { background: var(--surface); color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.05em; padding: 0.6rem 0.75rem; text-align: left; border-bottom: 2px solid var(--border); }
+.data-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Expandable row */
+.expand-row { cursor: pointer; }
+.expand-row:hover { background: var(--surface); }
+.detail-row td { padding: 1rem; background: #FAFBFD; }
+.detail-content { font-size: 0.82rem; line-height: 1.6; }
+.detail-content .label { font-weight: 600; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; margin-top: 0.5rem; }
+.detail-content .value { margin-bottom: 0.75rem; }
+
+/* Gauge */
+.gauge-container { position: relative; width: 180px; height: 100px; margin: 0 auto; }
+
+/* Callout */
+.callout { background: var(--callout-bg); border-left: 4px solid var(--blue); border-radius: 0 0.5rem 0.5rem 0; padding: 1rem 1.25rem; margin: 1rem 0; font-size: 0.85rem; }
+.callout-warn { background: #FEF3C7; border-left-color: var(--needs-review); }
+.callout-critical { background: #FEE2E2; border-left-color: var(--trust-gap); }
+
+/* Export button */
+.btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1rem; border-radius: 0.375rem; font-size: 0.8rem; font-weight: 600; border: none; cursor: pointer; transition: background 0.15s; }
+.btn-primary { background: var(--blue); color: #fff; }
+.btn-primary:hover { background: #2563EB; }
+
+/* Chart container */
+.chart-wrap { position: relative; height: 200px; }
+
+/* Footer */
+.report-footer { text-align: center; padding: 2rem 0; font-size: 0.75rem; color: var(--text-muted); border-top: 1px solid var(--border); margin-top: 2rem; }
+</style>
+</head>
+<body>
+
+<script>
+const ACTION_REVIEW_DATA = {};
+</script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useMemo } = React;
+
+/* ── Helpers ─────────────────────────────────────── */
+const D = ACTION_REVIEW_DATA;
+const S = D.summary || {};
+
+if (!S.broken_promises) S.broken_promises = 0;
+if (!S.silent_success) S.silent_success = 0;
+if (S.missing_xn == null) S.missing_xn = 0;
+if (!S.promise_made_count) S.promise_made_count = (S.confirmed || 0) + (S.broken_promises || 0);
+if (!S.promise_fulfillment_rate) {
+  S.promise_fulfillment_rate = S.promise_made_count > 0
+    ? Math.round(1000 * (S.confirmed || 0) / S.promise_made_count) / 10
+    : 100;
+}
+
+const fmt = (n) => n == null ? '—' : Number(n).toLocaleString();
+const pct = (n) => n == null ? '—' : `${Number(n).toFixed(1)}%`;
+const DISPLAY_TZ = 'America/Phoenix';
+const fmtTime = (iso) => {
+  if (!iso) return '—';
+  const d = new Date(iso.endsWith('Z') || iso.includes('+') || iso.includes('-', 10) ? iso : iso + 'Z');
+  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: DISPLAY_TZ });
+};
+const fmtDuration = (sec) => {
+  if (!sec) return '—';
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+};
+
+const pillClass = (c) => ({
+  confirmed: 'pill-confirmed',
+  silent_success: 'pill-silent-success',
+  trust_gap: 'pill-trust-gap',
+  broken_promise: 'pill-broken-promise',
+  needs_review: 'pill-needs-review',
+  missing_xn: 'pill-missing-xn',
+  no_action_needed: 'pill-no-action',
+}[c] || 'pill-no-action');
+
+const pillLabel = (c) => ({
+  confirmed: 'XN Created',
+  silent_success: 'XN Created - Caller Not Informed',
+  trust_gap: 'XN Failed',
+  broken_promise: 'XN Promised, Not Created',
+  needs_review: 'Needs Review',
+  missing_xn: 'XN Missed',
+  no_action_needed: 'No XN Needed',
+}[c] || c);
+
+const cellBg = (classification) => ({
+  trust_gap:        { background: '#FEE2E2' },
+  broken_promise:   { background: '#FEE2E2' },
+  needs_review:     { background: '#FEF3C7' },
+  missing_xn:       { background: 'rgba(139,92,246,0.08)' },
+  no_action_needed: { background: 'rgba(148,163,184,0.08)' },
+  silent_success:   { background: 'rgba(134,239,172,0.08)' },
+}[classification] || {});
+
+const cellColor = (classification) => ({
+  trust_gap:        '#dc2626',
+  broken_promise:   '#991b1b',
+  needs_review:     '#d97706',
+  missing_xn:       '#7c3aed',
+  no_action_needed: '#64748b',
+  silent_success:   '#15803d',
+}[classification] || '#9CA3AF');
+
+/* ── KPI Card ──────────────────────────────────── */
+function KpiCard({ label, value, color, desc }) {
+  return (
+    <div className="kpi-card">
+      <div className="kpi-label">{label}</div>
+      <div className="kpi-value" style={color ? { color } : {}}>{value}</div>
+      {desc && <div className="kpi-desc">{desc}</div>}
+    </div>
+  );
+}
+
+/* ── Promise Fulfillment Gauge ─────────────────── */
+function PromiseFulfillmentGauge() {
+  const canvasRef = useRef(null);
+  const benchmarks = D.benchmarks || {};
+  const val = S.promise_fulfillment_rate || 0;
+  const warn = benchmarks.promise_fulfillment_warn_pct || 90;
+  const crit = benchmarks.promise_fulfillment_critical_pct || 80;
+
+  useEffect(() => {
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx) return;
+    const chart = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        datasets: [{
+          data: [val, Math.max(0, 100 - val)],
+          backgroundColor: [
+            val < crit ? '#ef4444' : val < warn ? '#f59e0b' : '#22c55e',
+            '#e5e7eb'
+          ],
+          borderWidth: 0,
+          circumference: 180,
+          rotation: 270,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '75%',
+        plugins: {
+          legend: { display: false },
+          tooltip: { enabled: false },
+        },
+      },
+      plugins: [{
+        id: 'gaugeText',
+        afterDraw(chart) {
+          const { ctx, chartArea } = chart;
+          const cx = (chartArea.left + chartArea.right) / 2;
+          const cy = chartArea.bottom - 10;
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 24px Inter, system-ui';
+          ctx.fillStyle = val < crit ? '#ef4444' : val < warn ? '#f59e0b' : '#22c55e';
+          ctx.fillText(`${val.toFixed(1)}%`, cx, cy - 5);
+          ctx.font = '11px Inter, system-ui';
+          ctx.fillStyle = '#9CA3AF';
+          ctx.fillText('XN Fulfillment', cx, cy + 14);
+          ctx.restore();
+        }
+      }]
+    });
+    return () => chart.destroy();
+  }, []);
+
+  return <div className="gauge-container"><canvas ref={canvasRef} /></div>;
+}
+
+/* ── Classification Breakdown Doughnut ─────────── */
+function ClassificationBreakdown() {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx) return;
+
+    const buckets = [
+      { label: 'XN Created', count: S.confirmed || 0, color: '#22c55e' },
+      { label: 'XN Created - Caller Not Informed', count: S.silent_success || 0, color: '#86efac' },
+      { label: 'XN Promised, Not Created', count: S.broken_promises || 0, color: '#991b1b' },
+      { label: 'XN Failed', count: S.trust_gaps || 0, color: '#ef4444' },
+      { label: 'Needs Review', count: S.needs_review || 0, color: '#f59e0b' },
+      { label: 'XN Missed', count: S.missing_xn || 0, color: '#8b5cf6' },
+      { label: 'No XN Needed', count: S.no_action_needed || 0, color: '#94a3b8' },
+    ].filter(b => b.count > 0);
+
+    const chart = new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels: buckets.map(b => b.label),
+        datasets: [{
+          data: buckets.map(b => b.count),
+          backgroundColor: buckets.map(b => b.color),
+          borderWidth: 2,
+          borderColor: '#fff',
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '55%',
+        plugins: {
+          legend: { position: 'right', labels: { font: { size: 11 }, padding: 8 } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                const pct = total > 0 ? (100 * ctx.parsed / total).toFixed(1) : 0;
+                return ` ${ctx.label}: ${ctx.parsed.toLocaleString()} (${pct}%)`;
+              }
+            }
+          },
+        },
+      },
+    });
+    return () => chart.destroy();
+  }, []);
+
+  return <div style={{ position: 'relative', height: '220px' }}><canvas ref={canvasRef} /></div>;
+}
+
+/* ── Trend Chart (Promise-First) ──────────────── */
+function TrendChart() {
+  const canvasRef = useRef(null);
+  const trend = D.trend_7d || [];
+
+  useEffect(() => {
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx || trend.length === 0) return;
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: trend.map(t => {
+          const d = new Date(t.date + 'T12:00:00');
+          return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        }),
+        datasets: [
+          {
+            label: 'XN Fulfillment %',
+            data: trend.map(t => t.promise_fulfillment_pct ?? 100),
+            borderColor: '#22c55e',
+            backgroundColor: 'rgba(34,197,94,0.1)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 4,
+            pointBackgroundColor: '#22c55e',
+            yAxisID: 'y',
+          },
+          {
+            label: 'XN Promised, Not Created',
+            data: trend.map(t => t.broken_promises || 0),
+            borderColor: '#991b1b',
+            backgroundColor: 'rgba(153,27,27,0.1)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 4,
+            pointBackgroundColor: '#991b1b',
+            yAxisID: 'y1',
+          },
+          {
+            label: 'Total Calls',
+            data: trend.map(t => t.total),
+            borderColor: '#94a3b8',
+            borderDash: [4, 4],
+            tension: 0.3,
+            pointRadius: 3,
+            pointBackgroundColor: '#94a3b8',
+            yAxisID: 'y1',
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+        scales: {
+          y: { beginAtZero: false, min: 0, max: 100, title: { display: true, text: 'XN Fulfillment %', font: { size: 11 } } },
+          y1: { position: 'right', beginAtZero: true, title: { display: true, text: 'Count', font: { size: 11 } }, grid: { drawOnChartArea: false } },
+        }
+      }
+    });
+    return () => chart.destroy();
+  }, []);
+
+  return <div className="chart-wrap"><canvas ref={canvasRef} /></div>;
+}
+
+/* ── Tool Reliability Chart ─────────────────────── */
+function ToolReliabilityChart() {
+  const canvasRef = useRef(null);
+  const tools = D.tool_reliability || [];
+
+  useEffect(() => {
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx || tools.length === 0) return;
+    const chart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: tools.map(t => t.tool_name),
+        datasets: [
+          { label: 'Successes', data: tools.map(t => t.successes), backgroundColor: '#22c55e' },
+          { label: 'Failures', data: tools.map(t => t.failures), backgroundColor: '#ef4444' },
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+        scales: {
+          x: { stacked: true },
+          y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } },
+        }
+      }
+    });
+    return () => chart.destroy();
+  }, []);
+
+  if (tools.length === 0) return <div className="callout">No tool invocations detected.</div>;
+  return <div className="chart-wrap"><canvas ref={canvasRef} /></div>;
+}
+
+/* ── XN Promised, Not Created — Topic Chart ────── */
+function BrokenPromiseTopics() {
+  const canvasRef = useRef(null);
+  const bpCalls = (D.calls || []).filter(c => c.classification === 'broken_promise');
+
+  const topicCounts = {};
+  bpCalls.forEach(c => {
+    const t = c.topic || 'Other';
+    topicCounts[t] = (topicCounts[t] || 0) + 1;
+  });
+  const sorted = Object.entries(topicCounts).sort((a, b) => b[1] - a[1]);
+
+  useEffect(() => {
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx || sorted.length === 0) return;
+    const chart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: sorted.map(([t]) => t),
+        datasets: [{
+          data: sorted.map(([, c]) => c),
+          backgroundColor: '#991b1b',
+          borderRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        indexAxis: 'y',
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { beginAtZero: true, ticks: { stepSize: 1 } },
+        }
+      }
+    });
+    return () => chart.destroy();
+  }, []);
+
+  if (sorted.length === 0) return <div className="callout">No unfulfilled promises detected.</div>;
+  return <div style={{ position: 'relative', height: Math.max(120, sorted.length * 32) + 'px' }}><canvas ref={canvasRef} /></div>;
+}
+
+/* ── Call Table (expandable rows) ───────────────── */
+function CallTable({ calls, title, showAll }) {
+  const [expanded, setExpanded] = useState({});
+  const [filter, setFilter] = useState('all');
+
+  const sortOrder = { broken_promise: 0, trust_gap: 1, needs_review: 2, missing_xn: 3, no_action_needed: 4, silent_success: 5, confirmed: 6 };
+  const sorted = useMemo(() => {
+    let filtered = calls || [];
+    if (filter !== 'all') filtered = filtered.filter(c => c.classification === filter);
+    return [...filtered].sort((a, b) => (sortOrder[a.classification] ?? 9) - (sortOrder[b.classification] ?? 9));
+  }, [calls, filter]);
+
+  const toggle = (id) => setExpanded(prev => ({ ...prev, [id]: !prev[id] }));
+
+  const filterButtons = ['all', 'broken_promise', 'trust_gap', 'needs_review', 'missing_xn', 'no_action_needed', 'silent_success', 'confirmed'];
+
+  const exportCsv = (type) => {
+    const filterTypes = type === 'issues'
+      ? ['broken_promise', 'trust_gap', 'needs_review', 'missing_xn']
+      : ['broken_promise', 'trust_gap', 'needs_review', 'missing_xn', 'no_action_needed', 'silent_success', 'confirmed'];
+    const rows_to_export = (calls || []).filter(c => filterTypes.includes(c.classification));
+    if (rows_to_export.length === 0) return alert('No calls to export');
+    const headers = ['Call ID', 'Call Time', 'Caller', 'Caller ID', 'Topic', 'Call Title', 'Classification', 'Transferred', 'Call Log XN', 'Follow-up XNs', 'Summary', 'Call Duration'];
+    const rows = rows_to_export.map(c => {
+      const ids = c.created_action_item_ids || [];
+      return [
+        c.call_id,
+        fmtTime(c.start_time),
+        c.customer_name || '',
+        c.customer_phone_number || '',
+        c.topic || '',
+        (c.call_title || '').replace(/"/g, '""'),
+        pillLabel(c.classification),
+        c.is_transfer ? 'Yes' : 'No',
+        ids[0] || '',
+        ids.slice(1).join(', '),
+        (c.call_summary || '').replace(/"/g, '""').replace(/\n/g, ' '),
+        fmtDuration(c.duration_seconds),
+      ];
+    });
+    const csv = [headers, ...rows].map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `action_review_${type}_${D.review_date || 'export'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+          {showAll && filterButtons.map(f => (
+            <button key={f} onClick={() => setFilter(f)}
+              className="btn" style={{
+                background: filter === f ? '#3B82F6' : '#E5E7EB',
+                color: filter === f ? '#fff' : '#374151',
+                fontSize: '0.7rem', padding: '0.3rem 0.6rem',
+              }}>
+              {f === 'all' ? `All (${(calls || []).length})` :
+               `${pillLabel(f)} (${(calls || []).filter(c => c.classification === f).length})`}
+            </button>
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button className="btn btn-primary" onClick={() => exportCsv('issues')}>Export Issues CSV</button>
+          <button className="btn" style={{ background: '#64748b', color: '#fff' }} onClick={() => exportCsv('all')}>Export All CSV</button>
+        </div>
+      </div>
+      <div style={{ overflowX: 'auto' }}>
+      <table className="data-table">
+        <thead>
+          <tr>
+            <th style={{ width: '2rem' }}></th>
+            <th>Call Time</th>
+            <th>Caller</th>
+            <th>Caller ID</th>
+            <th>Classification</th>
+            <th>Transferred</th>
+            <th className="num">Call Log XN</th>
+            <th className="num">Follow-up XN</th>
+            <th className="num">Call Duration</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.length === 0 && (
+            <tr><td colSpan="9" style={{ textAlign: 'center', padding: '2rem', color: '#9CA3AF' }}>No calls match the current filter.</td></tr>
+          )}
+          {sorted.map(c => {
+            const ids = c.created_action_item_ids || [];
+            return (
+            <React.Fragment key={c.call_id}>
+              <tr className="expand-row" onClick={() => toggle(c.call_id)}>
+                <td>{expanded[c.call_id] ? '▾' : '▸'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{fmtTime(c.start_time)}</td>
+                <td>{c.customer_name || '—'}</td>
+                <td style={{ fontSize: '0.8rem', fontFamily: 'monospace' }}>{c.customer_phone_number || '—'}</td>
+                <td>
+                  <span className={`pill ${pillClass(c.classification)}`}>{pillLabel(c.classification)}</span>
+                  {c.reclassified_by && (
+                    <span style={{ fontSize: '0.6rem', color: '#6B7280', marginLeft: '4px' }}
+                          title={`Was: ${pillLabel(c.original_classification)} -> reclassified via ${c.reclassified_by}`}>
+                      ↑{c.reclassified_by === 'llm' ? 'AI' : 'T1'}
+                    </span>
+                  )}
+                </td>
+                <td style={{ textAlign: 'center' }}>{c.is_transfer ? 'Yes' : 'No'}</td>
+                <td className="num" style={ids.length === 0 ? cellBg(c.classification) : {}}>
+                  {ids.length > 0
+                    ? <span style={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{ids[0]}</span>
+                    : <span style={{ color: cellColor(c.classification), fontWeight: 600 }}>—</span>}
+                </td>
+                <td className="num" style={ids.length <= 1 ? cellBg(c.classification) : {}}>
+                  {ids.length > 1
+                    ? <span style={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{ids.slice(1).join(', ')}</span>
+                    : <span style={{ color: cellColor(c.classification), fontWeight: 600 }}>—</span>}
+                </td>
+                <td className="num" style={{ whiteSpace: 'nowrap' }}>{fmtDuration(c.duration_seconds)}</td>
+              </tr>
+              {expanded[c.call_id] && (
+                <tr className="detail-row">
+                  <td colSpan="9">
+                    <div className="detail-content">
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem 2rem', marginBottom: '0.75rem' }}>
+                        <div>
+                          <div className="label">Topic</div>
+                          <div className="value">{c.topic || '—'}</div>
+                        </div>
+                        <div>
+                          <div className="label">Call Title</div>
+                          <div className="value">{c.call_title || '—'}</div>
+                        </div>
+                        <div>
+                          <div className="label">Call ID</div>
+                          <div className="value" style={{ fontFamily: 'monospace', fontSize: '0.75rem', cursor: 'copy' }}
+                               onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(c.call_id); }}
+                               title="Click to copy">{c.call_id}</div>
+                        </div>
+                        <div>
+                          <div className="label">Ended Reason / Text Source</div>
+                          <div className="value">{c.ended_reason || '—'} {c.text_source ? `(scanned: ${c.text_source})` : ''}</div>
+                        </div>
+                      </div>
+
+                      <div className="label">Call Summary</div>
+                      <div className="value">{c.call_summary || 'No summary available'}</div>
+
+                      {ids.length > 0 && (
+                        <>
+                          <div className="label">Action Item IDs</div>
+                          <div className="value" style={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
+                            <span style={{ fontWeight: 600 }}>Call Log XN:</span> {ids[0]}
+                            {ids.length > 1 && <><br /><span style={{ fontWeight: 600 }}>Follow-up XNs:</span> {ids.slice(1).join(', ')}</>}
+                          </div>
+                        </>
+                      )}
+
+                      {c.tool_invocations && c.tool_invocations.length > 0 && (
+                        <>
+                          <div className="label">Tool Call Timeline</div>
+                          <div className="value">
+                            {c.tool_invocations.map((t, i) => (
+                              <div key={i} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.25rem' }}>
+                                <span style={{ color: t.call_has_followup_items ? '#22c55e' : '#ef4444', fontWeight: 700 }}>
+                                  {t.call_has_followup_items ? '✓' : '✗'}
+                                </span>
+                                <span style={{ fontFamily: 'monospace', fontSize: '0.8rem' }}>{t.tool_name}</span>
+                                <span style={{ color: '#9CA3AF', fontSize: '0.75rem' }}>{fmtTime(t.tool_call_time)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </>
+                      )}
+
+                      {c.promise_signals && c.promise_signals.length > 0 && (
+                        <>
+                          <div className="label">Agent Commitment Signals</div>
+                          <div className="value" style={{ fontFamily: 'monospace', fontSize: '0.75rem', color: '#991b1b' }}>
+                            {c.promise_signals.join(' | ')}
+                          </div>
+                        </>
+                      )}
+
+                      {c.transcript_promise_signals && c.transcript_promise_signals.length > 0 && (
+                        <>
+                          <div className="label">Transcript Commitment Signals (Tier 1)</div>
+                          <div className="value" style={{ fontFamily: 'monospace', fontSize: '0.75rem', color: '#991b1b' }}>
+                            {c.transcript_promise_signals.join(' | ')}
+                          </div>
+                        </>
+                      )}
+                      {c.llm_reasoning && (
+                        <>
+                          <div className="label">AI Classification (Tier 2)</div>
+                          <div className="value" style={{ fontSize: '0.82rem', color: '#4B5563', fontStyle: 'italic' }}>
+                            {c.llm_reasoning}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )}
+            </React.Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  );
+}
+
+/* ── App ────────────────────────────────────────── */
+function App() {
+  const benchmarks = D.benchmarks || {};
+  const fulfillmentRate = S.promise_fulfillment_rate || 100;
+  const brokenPromisePct = S.total_calls > 0 ? (100 * (S.broken_promises || 0) / S.total_calls) : 0;
+  const fulfillmentAlert = fulfillmentRate < (benchmarks.promise_fulfillment_critical_pct || 80) ? 'critical'
+                         : fulfillmentRate < (benchmarks.promise_fulfillment_warn_pct || 90) ? 'warn' : 'ok';
+  const bpAlert = brokenPromisePct >= (benchmarks.broken_promise_critical_pct || 5) ? 'critical'
+                : brokenPromisePct >= (benchmarks.broken_promise_warn_pct || 3) ? 'warn' : 'ok';
+
+  if (!D.company_name) {
+    return <div className="container" style={{ padding: '4rem', textAlign: 'center', color: '#9CA3AF' }}>No data loaded. Run fetch-action-review.py first.</div>;
+  }
+
+  return (
+    <div>
+      {/* Header */}
+      <div className="report-header">
+        <div className="container">
+          <div>
+            <h1>Action Item Review</h1>
+            <div style={{ fontSize: '1rem', opacity: 0.9, marginTop: '0.25rem' }}>{D.company_name}</div>
+          </div>
+          <div className="meta">
+            <div style={{ fontSize: '1.1rem', fontWeight: 600 }}>{D.review_date_label}</div>
+            <div>Generated {new Date(D.generated_at).toLocaleString()}</div>
+            {S.transcript_coverage_pct != null && (
+              <div style={{ marginTop: '0.25rem' }}>Transcript coverage: {pct(S.transcript_coverage_pct)}</div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="container">
+        {/* Alert banners */}
+        {(fulfillmentAlert !== 'ok' || bpAlert !== 'ok') && (
+          <div className={`callout ${fulfillmentAlert === 'critical' || bpAlert === 'critical' ? 'callout-critical' : 'callout-warn'}`}>
+            <strong>{fulfillmentAlert === 'critical' || bpAlert === 'critical' ? 'CRITICAL' : 'WARNING'}:</strong>{' '}
+            {S.broken_promises > 0 && <>
+              {S.broken_promises} XN promised but not created — the agent told homeowners action items were created but they were not.
+            </>}
+            {fulfillmentAlert !== 'ok' && <> XN fulfillment rate is {pct(fulfillmentRate)}.</>}
+          </div>
+        )}
+
+        {/* Missing XN banner */}
+        {(S.missing_xn || 0) > 0 && (
+          <div className="callout" style={{ background: 'rgba(139,92,246,0.08)', borderLeftColor: '#8b5cf6' }}>
+            <strong style={{ color: '#6D28D9' }}>MISSING ACTION ITEMS:</strong>{' '}
+            {S.missing_xn} XN missed — the caller requested an action (maintenance, work order, etc.) but no item was created.
+          </div>
+        )}
+
+        {/* Reclassification banner */}
+        {S.reclassified_count > 0 && (
+          <div className="callout" style={{ background: 'rgba(59,130,246,0.08)', borderLeftColor: '#3B82F6' }}>
+            <strong style={{ color: '#2563EB' }}>RECLASSIFIED:</strong>{' '}
+            {S.reclassified_count} call{S.reclassified_count > 1 ? 's' : ''} upgraded via transcript analysis.
+            Look for ↑T1 or ↑AI badges.
+          </div>
+        )}
+
+        {/* Section 1: Primary KPIs */}
+        <div className="section">
+          <div className="section-title">Classification Summary</div>
+          <div className="section-subtitle">{D.review_date_label}</div>
+          <div className="grid gc4">
+            <KpiCard label="Total Calls" value={fmt(S.total_calls)} desc="inbound calls processed" />
+            <KpiCard label="XN Stated" value={fmt(S.promise_made_count)} desc={`${fmt(S.confirmed)} created, ${fmt(S.broken_promises)} not created`} />
+            <KpiCard label="XN Fulfillment" value={pct(S.promise_fulfillment_rate)} color={fulfillmentRate < 80 ? '#ef4444' : fulfillmentRate < 90 ? '#f59e0b' : '#22c55e'} desc="% of stated XNs that were actually created" />
+            <KpiCard label="XN Promised, Not Created" value={fmt(S.broken_promises)} color={S.broken_promises > 0 ? '#991b1b' : '#22c55e'} desc="agent said XN created, but none exists" />
+          </div>
+
+          {/* Secondary KPIs */}
+          <div className="grid gc5" style={{ marginTop: '1rem' }}>
+            <KpiCard label="XN Created - Caller Not Informed" value={fmt(S.silent_success)} color="var(--silent-success)" desc="XN exists but agent didn't confirm to caller" />
+            <KpiCard label="XN Failed" value={fmt(S.trust_gaps)} color="var(--trust-gap)" desc={'tool attempted, no XN created · ' + pct(S.trust_gap_pct)} />
+            <KpiCard label="Needs Review" value={fmt(S.needs_review)} color="var(--needs-review)" desc="intent detected, no tool invocation" />
+            <KpiCard label="XN Missed" value={fmt(S.missing_xn)} color="var(--missing-xn)" desc="caller stated a need — no XN was created by the agent" />
+            <KpiCard label="No XN Needed" value={fmt(S.no_action_needed)} color="var(--no-action)" desc="informational, transfer, or spam" />
+          </div>
+        </div>
+
+        {/* Classification Definitions */}
+        <div className="section" style={{ background: '#F8FAFC', borderRadius: '0.5rem', padding: '1.25rem' }}>
+          <div className="section-title" style={{ fontSize: '1rem', marginBottom: '0.75rem' }}>Classification Definitions</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem 2rem', fontSize: '0.85rem' }}>
+            <div><span className="pill pill-confirmed" style={{ marginRight: '0.5rem' }}>XN Created</span> Agent told the caller an XN would be created — and it was.</div>
+            <div><span className="pill pill-silent-success" style={{ marginRight: '0.5rem' }}>XN Created - Caller Not Informed</span> An XN was created, but the agent did not confirm this to the caller.</div>
+            <div><span className="pill pill-broken-promise" style={{ marginRight: '0.5rem' }}>XN Promised, Not Created</span> Agent told the caller an XN would be created — but it was not.</div>
+            <div><span className="pill pill-trust-gap" style={{ marginRight: '0.5rem' }}>XN Failed</span> The agent attempted to create an XN via tool call, but no XN resulted.</div>
+            <div><span className="pill pill-missing-xn" style={{ marginRight: '0.5rem' }}>XN Missed</span> The caller stated a need that warranted an XN, but the agent did not create one.</div>
+            <div><span className="pill pill-needs-review" style={{ marginRight: '0.5rem' }}>Needs Review</span> Intent language was detected but no tool was invoked — requires human review.</div>
+            <div><span className="pill pill-no-action" style={{ marginRight: '0.5rem' }}>No XN Needed</span> Informational call, transfer, or spam — no action item was warranted.</div>
+          </div>
+        </div>
+
+        {/* Section 2: XN Analysis */}
+        <div className="section">
+          <div className="section-title">XN Analysis</div>
+          <div className="section-subtitle">What did the agent tell the homeowner vs. what actually happened?</div>
+          <div className="grid gc3">
+            <div className="kpi-card">
+              <PromiseFulfillmentGauge />
+            </div>
+            <div className="kpi-card" style={{ padding: '0.75rem' }}>
+              <div className="kpi-label" style={{ marginBottom: '0.5rem' }}>Classification Breakdown</div>
+              <ClassificationBreakdown />
+            </div>
+            <div className="kpi-card" style={{ padding: '0.75rem' }}>
+              <div className="kpi-label" style={{ marginBottom: '0.5rem' }}>XN Promised, Not Created — by Topic</div>
+              <BrokenPromiseTopics />
+            </div>
+          </div>
+        </div>
+
+        {/* Section 3: Trend */}
+        <div className="section">
+          <div className="section-title">Trend</div>
+          <div className="section-subtitle">
+            XN Fulfillment Rate + XN Promised, Not Created ({(D.trend_7d || [])[0]?.date} → {(D.trend_7d || []).slice(-1)[0]?.date})
+          </div>
+          <TrendChart />
+        </div>
+
+        {/* Section 4: Call List */}
+        <div className="section">
+          <div className="section-title">Call Classification Log</div>
+          <div className="section-subtitle">Sorted by severity: XN Promised, Not Created → XN Failed → Needs Review → No XN Needed → XN Created - Caller Not Informed → XN Created. Click to expand.</div>
+          <CallTable calls={D.calls} title="All Calls" showAll={true} />
+        </div>
+
+        {/* Section 5: Tool Reliability */}
+        <div className="section">
+          <div className="section-title">Tool Reliability</div>
+          <div className="grid gc2">
+            <div>
+              <div className="section-subtitle">Tool Attempts vs Outcomes</div>
+              <ToolReliabilityChart />
+            </div>
+            <div className="kpi-card" style={{ textAlign: 'left' }}>
+              <div className="kpi-label" style={{ marginBottom: '0.5rem' }}>Tool Summary</div>
+              <div style={{ display: 'flex', gap: '2rem' }}>
+                <div>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 800 }}>{fmt(S.tool_attempts)}</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Tool Attempts</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 800, color: S.tool_failures > 0 ? 'var(--trust-gap)' : 'var(--confirmed)' }}>{fmt(S.tool_failures)}</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Failures</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '1.5rem', fontWeight: 800 }}>{pct(S.tool_failure_pct)}</div>
+                  <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Failure Rate</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="report-footer">
+        HOAi Voice — Action Item Review | {D.company_name} | {D.review_date_label}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+
+<div id="root"></div>
+
+</body>
+</html>

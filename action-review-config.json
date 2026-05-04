@@ -1,0 +1,99 @@
+{
+  "default_company": "HOALiving",
+  "display_timezone": "America/Phoenix",
+  "promise_analysis": {
+    "enabled": true,
+    "source": "transcript",
+    "fallback": "summary"
+  },
+  "intent_patterns": [
+    "(?i)(creat|submitt?|set up|log(?:ged)?).{0,20}(action item|request|task|work order)",
+    "(?i)I'(ve|ll|m going to).{0,30}(create|submit|set up|log)",
+    "(?i)(unable to|couldn't|having trouble).{0,20}(create|submit|process)"
+  ],
+  "promise_patterns": [
+    "(?i)I('ve| have) (created|submitted|logged|set up|opened).{0,25}(action item|request|task|work order|ticket|violation)",
+    "(?i)(the team|your manager|management|the office) (has been|have been|will be) notified",
+    "(?i)I('ve| have) (notified|alerted|informed) (the team|management|your manager|the office)",
+    "(?i)(work order|request|ticket|action item|task) (has been|was) (created|submitted|logged|opened)",
+    "(?i)I('m| am) (creating|submitting|logging|setting up).{0,15}(right now|for you|now)",
+    "(?i)I'll (get this|have this|make sure this gets?) (taken care of|documented|noted|recorded)",
+    "(?i)I'm (documenting|noting|recording|flagging) this",
+    "(?i)I'll (flag|escalate|forward) this (to|for) (the team|management|your manager)",
+    "(?i)I('ve| have) (placed|put in|entered|filed) (a |an )?(request|order|report|item)",
+    "(?i)(this has been|that's been|it's been) (noted|documented|recorded|logged|submitted)",
+    "(?i)I (will|can) (create|submit|put in|place|file) (a |an )?(request|order|work order|report|task|violation)",
+    "(?i)(going to|gonna) (create|submit|put in|log|note|document|file)",
+    "(?i)(someone|management|the team|your manager|the office|they|we) (will|can|should) (call|reach out|get back|follow up|contact) (you|them|the caller)",
+    "(?i)(will|going to|gonna) (give you|give them) a (call|callback|call back|ring)",
+    "(?i)(expect|you('ll| will) (receive|get|hear)) a (call|callback|call back|response|follow[- ]?up)",
+    "(?i)have (someone|them|management|the team) (call|reach out|get back to|follow up with) you"
+  ],
+  "no_action_patterns": [
+    "(?i)(transferred|forwarded|connected) (you|the call|your call)",
+    "(?i)I('ll| will) transfer you",
+    "(?i)(wrong number|spam|solicitation)"
+  ],
+  "error_patterns": [
+    "(?i)system (issue|limitation|error)",
+    "(?i)unable to (create|submit|process)",
+    "(?i)having trouble"
+  ],
+  "caller_request_patterns": [
+    "(?i)(leave|take) (a )?(message|note|voicemail)",
+    "(?i)(report|submit|file|put in|place) (a )?(maintenance|work order|service request|repair|violation|complaint)",
+    "(?i)(need|want|requesting) (a )?(work order|repair|maintenance|someone to come out|someone to fix)",
+    "(?i)(broken|leaking|not working|stopped working|won't work|doesn't work|isn't working|damaged|flooded|cracked|clogged)",
+    "(?i)can (you|someone) (come out|fix|repair|look at|check|inspect|address|take care of)",
+    "(?i)(need|want) (someone|somebody|maintenance|a tech) (to )?(come out|come by|come fix|take a look)",
+    "(?i)(start|create|open|submit|log) (that|the|a )?(process|request|order|ticket|report|item)",
+    "(?i)(yes|yeah|sure|please|go ahead).{0,30}(start|create|process|submit)",
+    "(?i)have (them|him|her|someone|management|the manager) (call|contact|reach out|email|get back to)",
+    "(?i)(schedule|set up|arrange) (a )?(inspection|visit|walk.?through|service call)",
+    "(?i)(need|want|get|requesting|trying to get) (a )?(key|key card|fob|card|access card|gate remote|clubhouse card|club card|pool card|pool key)",
+    "(?i)(unable to|can't|cannot|couldn't|having trouble|can not) (log ?in|sign ?in|access|get into|reset|get on)",
+    "(?i)(reservation|reserve|book|rent)(ing)?( the| a| our)?.{0,30}(clubhouse|pool|room|facility|common area|pavilion)",
+    "(?i)(reserv|book|rent)(ation|ing|e)(?!.*\\b(no|cancel))",
+    "(?i)(following up|called about|checking on|status of|update on|calling about).{0,30}(request|submission|form|application|disclosure|questionnaire|permission)",
+    "(?i)I .{0,10}(requested|submitted|sent in|mailed|emailed|called about).{0,30}(form|application|request|disclosure|document|questionnaire|information)",
+    "(?i)(remove|change|update) (my |the )?(name|account|address|information|contact|ownership)",
+    "(?i)I (need to|want to|trying to|would like to) (speak|talk) (to|with) (someone|a person|a rep|an agent|management|a manager)",
+    "(?i)(resale|disclosure|estoppel|certificate|lien).{0,20}(request|need|status|follow)",
+    "(?i)I no longer own",
+    "(?i)I .{0,10}(called|asked).{0,20}(about|regarding).{0,30}(permission|approval|request)",
+    "(?i)(FHA|condo|financing|lender).{0,20}(questionnaire|cert|certificate|document|form|packet)",
+    "(?i)(add|link|sync|merge).{0,20}(property|account|portal|unit|address)",
+    "(?i)(new owner|transferred (my |the )?(deed|title|property)|took over (the |this )?(property|unit|home|house))"
+  ],
+  "design_tokens": {
+    "confirmed": "#22c55e",
+    "silent_success": "#86efac",
+    "trust_gap": "#ef4444",
+    "broken_promise": "#991b1b",
+    "needs_review": "#f59e0b",
+    "no_action_needed": "#94a3b8",
+    "missing_xn": "#8b5cf6",
+    "bg": "#ffffff",
+    "header": "#13294B"
+  },
+  "benchmarks": {
+    "trust_gap_warn_pct": 5,
+    "trust_gap_critical_pct": 10,
+    "tool_failure_warn_pct": 5,
+    "tool_failure_critical_pct": 10,
+    "promise_fulfillment_warn_pct": 90,
+    "promise_fulfillment_critical_pct": 80,
+    "broken_promise_warn_pct": 3,
+    "broken_promise_critical_pct": 5
+  },
+  "transcript_reclassification": {
+    "enabled": true,
+    "target_classifications": ["no_action_needed"]
+  },
+  "llm": {
+    "enabled": false,
+    "model": "claude-sonnet-4-20250514",
+    "max_tokens": 200,
+    "temperature": 0
+  }
+}
